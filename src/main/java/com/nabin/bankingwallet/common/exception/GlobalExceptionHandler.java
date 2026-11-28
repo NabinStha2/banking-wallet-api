@@ -136,6 +136,20 @@ public class GlobalExceptionHandler {
                     );
     }
 
+    @ExceptionHandler(AccountLockedException.class)
+    ResponseEntity<ApiError> accountLocked(
+            AccountLockedException ex,
+            HttpServletRequest req
+                                     ) {
+        return build(
+                HttpStatus.LOCKED,
+                "ACCOUNT_LOCKED",
+                ex.getMessage(),
+                req,
+                List.of()
+                    );
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ApiError> denied(
             AccessDeniedException ex,

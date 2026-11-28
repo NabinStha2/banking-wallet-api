@@ -79,3 +79,17 @@ app:
   admin:
     email: "${ADMIN_EMAIL:}"
     password: "${ADMIN_PASSWORD:}"
+
+  rate-limit:
+    auth-requests: 5        # requests per window for auth endpoints
+    auth-window: 1m         # time window (1 minute)
+    global-requests: 100    # requests per window for other endpoints
+    global-window: 1m
+
+  cors:
+    allowed-origins: "http://localhost:3000,http://localhost:8080"
+
+  security:
+    max-failed-attempts: 5
+    lockout-duration-minutes: 15
+

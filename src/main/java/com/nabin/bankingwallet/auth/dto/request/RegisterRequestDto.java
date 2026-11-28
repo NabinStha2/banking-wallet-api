@@ -1,8 +1,8 @@
 package com.nabin.bankingwallet.auth.dto.request;
 
+import com.nabin.bankingwallet.common.validator.ValidPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequestDto(
@@ -18,10 +18,7 @@ public record RegisterRequestDto(
                 message = "Password must be between 8 and 100 characters long"
         )
         @NotBlank(message = "Password is required")
-        @Pattern(
-                regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$",
-                message = "Password must contain letters and digits"
-        )
+        @ValidPassword
         String password,
 
         @NotBlank

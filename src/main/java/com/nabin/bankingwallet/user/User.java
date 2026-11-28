@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 
+import java.time.Duration;
 import java.time.Instant;
 
 @Entity
@@ -55,6 +56,15 @@ public class User {
     private Instant lastLogin;
 
     /**
+     * Account lockout fields for brute force protection
+     */
+    @Column(name = "failed_login_attempts")
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
+    /**
      * Optimistic-lock column. Updated on every entity change.
      */
     @Version
@@ -65,5 +75,28 @@ public class User {
         createdAt = Instant.now();
     }
 
+    /**
+     * Checks if the account is currently locked due to failed login attempts.
+     */
+    public boolean isLocked() {
+        return lockedUntil != null && lockedUntil.isAfter(Instant.now());
+    }
 
+    /**
+     * Increments failed login attempts and locks account if threshold exceeded.
+     */
+    public void recordFailedLoginAttempt() {
+        this.failedLoginAttempts++;
+        if (this.failedLoginAttempts >= 5) {
+            this.lockedUntil = Instant.now().plus(Duration.ofMinutes(15));
+        }
+    }
+
+    /**
+     * Resets failed login attempts on successful login.
+     */
+    public void resetFailedLoginAttempts() {
+        this.failedLoginAttempts = 0;
+        this.lockedUntil = null;
+    }
 }
