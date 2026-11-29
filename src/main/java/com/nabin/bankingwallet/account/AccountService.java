@@ -33,7 +33,7 @@ public class AccountService {
         accountRepository.save(account);
 
         // Best-effort audit
-        auditService.record(userId, "ACCOUNT_CREATE", "Account", account.getId(),
+        auditService.record(userId, "ACCOUNT_CREATE", "Account", String.valueOf(account.getId()),
                             "currency=" + account.getCurrency() + ",number=" + account.getAccountNumber());
 
         return AccountResponse.fromAccount(account);

@@ -1,6 +1,7 @@
 package com.nabin.bankingwallet.auth;
 
 
+import com.nabin.bankingwallet.audit.AuditService;
 import com.nabin.bankingwallet.auth.dto.request.LoginRequest;
 import com.nabin.bankingwallet.auth.dto.request.RegisterRequestDto;
 import com.nabin.bankingwallet.auth.dto.request.ResendVerificationRequest;
@@ -26,15 +27,21 @@ public class AuthController {
     private final UserService userService;
     private final EmailVerificationService emailVerificationService;
     private final AuthService authService;
+    private final AuditService auditService;
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(
             @Valid
             @RequestBody
             RegisterRequestDto registerRequestDto) {
+        UserResponse response = userService.register(registerRequestDto);
+
+        auditService.record(null, "USER_REGISTERED", "User", String.valueOf(response.id()),
+                "User registered with email: " + registerRequestDto.email());
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(userService.register(registerRequestDto));
+                .body(response);
     }
 
     @PostMapping("/verify-email")
@@ -64,9 +71,20 @@ public class AuthController {
             @Valid
             @RequestBody
             LoginRequest loginRequest) {
-        return ResponseEntity
-                .ok()
-                .body(authService.login(loginRequest));
+        try {
+            LoginResponse response = authService.login(loginRequest);
+
+            auditService.record(null, "LOGIN_SUCCESS", "User", null,
+                    "User logged in: " + loginRequest.email());
+
+            return ResponseEntity
+                    .ok()
+                    .body(response);
+        } catch (org.springframework.security.authentication.BadCredentialsException e) {
+            auditService.record(null, "LOGIN_FAILED", "User", null,
+                    "Failed login attempt for email: " + loginRequest.email());
+            throw e;
+        }
     }
 
     @PostMapping("/refresh")

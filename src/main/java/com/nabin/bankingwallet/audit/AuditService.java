@@ -1,13 +1,13 @@
 package com.nabin.bankingwallet.audit;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Writes immutable audit records for security-sensitive actions.
@@ -22,8 +22,9 @@ public class AuditService {
 
     private final AuditLogRepository auditLogRepository;
 
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
-    public void record(Long actorUserId, String action, String entityType, Long entityId, String details) {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void record(Long actorUserId, String action, String entityType, String entityId,
+                       String details) {
         AuditLog entry = new AuditLog();
         entry.setActorUserId(actorUserId);
         entry.setAction(action);

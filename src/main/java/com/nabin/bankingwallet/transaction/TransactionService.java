@@ -78,7 +78,7 @@ public class TransactionService {
         TransactionResponse response = TransactionResponse.fromTransaction(transactionRepository.save(entry));
 
         // Best-effort audit
-        auditService.record(userId, "DEPOSIT", "Transaction", account.getId(),
+        auditService.record(userId, "DEPOSIT", "Transaction", String.valueOf(account.getId()),
                             "amount=" + amount + ",reference=" + response.id());
 
         return response;
@@ -105,7 +105,7 @@ public class TransactionService {
         TransactionResponse response = TransactionResponse.fromTransaction(transactionRepository.save(entry));
 
         // Best-effort audit
-        auditService.record(userId, "WITHDRAWAL", "Transaction", account.getId(),
+        auditService.record(userId, "WITHDRAWAL", "Transaction", String.valueOf(account.getId()),
                             "amount=" + amount + ",reference=" + response.id());
 
         return response;

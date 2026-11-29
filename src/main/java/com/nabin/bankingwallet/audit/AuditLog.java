@@ -30,7 +30,7 @@ public class AuditLog {
     private String entityType;
 
     @Column(name = "entity_id")
-    private Long entityId;
+    private String entityId;
 
     @Column(length = 4000)
     private String details;

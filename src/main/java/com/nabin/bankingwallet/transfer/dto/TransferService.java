@@ -112,7 +112,7 @@ public class TransferService {
                                from.getId(), reference, transferRequest.description()));
 
         // Best-effort audit
-        auditService.record(userId, "TRANSFER", "Transfer", from.getId(),
+        auditService.record(userId, "TRANSFER", "Transfer", String.valueOf(from.getId()),
                             "fromAccount=" + from.getId() + ",toAccount=" + to.getId()
                             + ",amount=" + amount + ",reference=" + reference);
 
