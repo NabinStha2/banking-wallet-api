@@ -93,3 +93,8 @@ app:
     max-failed-attempts: 5
     lockout-duration-minutes: 15
 
+  idempotency:
+    cleanup:
+      in-progress-delay-ms: 1800000
+
+

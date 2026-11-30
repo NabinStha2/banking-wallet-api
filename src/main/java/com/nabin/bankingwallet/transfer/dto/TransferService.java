@@ -40,7 +40,8 @@ public class TransferService {
      * Without a key the transfer executes once and no idempotency row is written.
      */
     @Transactional
-    public TransferResponse transfer(Long userId, TransferRequest transferRequest, String idempotencyKey) {
+    public TransferResponse transfer(Long userId, TransferRequest transferRequest,
+                                     String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             return executeTransfer(userId, transferRequest);
         }
@@ -53,7 +54,9 @@ public class TransferService {
                 () -> executeTransfer(userId, transferRequest));
     }
 
-    /** The actual transfer logic. Runs inside the idempotency transaction. */
+    /**
+     * The actual transfer logic. Runs inside the idempotency transaction.
+     */
     @Transactional
     public TransferResponse executeTransfer(Long userId, TransferRequest transferRequest) {
         BigDecimal amount = MoneyUtils.normalize(transferRequest.amount());
@@ -78,14 +81,18 @@ public class TransferService {
         Account to = pair[1];
 
         // Use LOCKED accounts for all validation to ensure consistency
-        if (from.getId().equals(to.getId())) {
+        if (from
+                .getId()
+                .equals(to.getId())) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "SELF_TRANSFER",
-                    "Cannot transfer to the same account");
+                                        "Cannot transfer to the same account");
         }
 
-        if (!from.getCurrency().equals(to.getCurrency())) {
+        if (!from
+                .getCurrency()
+                .equals(to.getCurrency())) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "CURRENCY_MISMATCH",
-                    "Cannot transfer between accounts with different currencies");
+                                        "Cannot transfer between accounts with different currencies");
         }
 
         accountRules.assertActive(from);
@@ -111,10 +118,6 @@ public class TransferService {
                 Transaction.of(to, TransactionType.TRANSFER_IN, amount,
                                from.getId(), reference, transferRequest.description()));
 
-        // Best-effort audit
-        auditService.record(userId, "TRANSFER", "Transfer", String.valueOf(from.getId()),
-                            "fromAccount=" + from.getId() + ",toAccount=" + to.getId()
-                            + ",amount=" + amount + ",reference=" + reference);
 
         return new TransferResponse(
                 reference,
