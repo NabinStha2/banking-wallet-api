@@ -12,7 +12,7 @@ public final class MoneyUtils {
     }
 
     public static BigDecimal normalize(BigDecimal amount) {
-        if (amount == null || amount.signum() < 0) {
+        if (amount == null || amount.signum() <= 0) {
             throw new InvalidAmountException("Amount must be greater than zero");
         }
 

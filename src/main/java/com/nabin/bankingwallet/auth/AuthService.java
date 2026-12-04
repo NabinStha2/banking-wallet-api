@@ -1,89 +1,64 @@
 package com.nabin.bankingwallet.auth;
 
+import com.nabin.bankingwallet.audit.AuditService;
 import com.nabin.bankingwallet.auth.dto.request.LoginRequest;
 import com.nabin.bankingwallet.auth.dto.response.LoginResponse;
 import com.nabin.bankingwallet.common.exception.AccountLockedException;
-import com.nabin.bankingwallet.security.JwtService;
-import com.nabin.bankingwallet.security.UserPrincipal;
+import com.nabin.bankingwallet.security.WalletSessions;
 import com.nabin.bankingwallet.user.User;
 import com.nabin.bankingwallet.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
     private final AuthenticationManager authenticationManager;
-    private final JwtService jwtService;
+    private final WalletSessions sessions;
+    private final AuditService audit;
     private final UserRepository userRepository;
 
-    public LoginResponse login(LoginRequest loginRequest) {
-        String email = loginRequest.email().trim().toLowerCase(Locale.ROOT);
+    @Value("${app.security.max-failed-attempts:5}")
+    private int maxAttempts;
 
-        // Check if user exists and account is locked BEFORE authentication
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+    @Value("${app.security.lockout-duration-minutes:15}")
+    private long lockoutMinutes;
 
-        if (user.isLocked()) {
-            throw new AccountLockedException(
-                    "Account temporarily locked due to too many failed attempts. Try again in 15 minutes.");
+    @Transactional(noRollbackFor = BadCredentialsException.class)
+    public LoginResponse login(LoginRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        Optional<User> account = userRepository.findByEmailForUpdate(email);
+        if (account.filter(User::isLocked).isPresent()) {
+            throw new AccountLockedException("Account temporarily locked");
         }
-
         try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(email, loginRequest.password()));
-
-            // Successful authentication - reset failed attempts
-            String authenticatedEmail = authentication.getName();
-            userRepository.findByEmail(authenticatedEmail)
-                    .ifPresent(User::resetFailedLoginAttempts);
-
-            UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-            String accessToken = jwtService.generateToken(userPrincipal);
-            String refreshToken = jwtService.generateRefreshToken(userPrincipal);
-            return new LoginResponse(accessToken, refreshToken, "Bearer", jwtService.getExpirationSeconds());
-
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, request.password()));
         } catch (BadCredentialsException e) {
-            // Increment failed login attempts
-            userRepository.findByEmail(email)
-                    .ifPresent(User::recordFailedLoginAttempt);
-            throw new BadCredentialsException("Invalid credentials");
+            account.ifPresent(user -> user.recordFailedLoginAttempt(maxAttempts, Duration.ofMinutes(lockoutMinutes)));
+            audit.record(account.map(User::getId).orElse(null), "LOGIN_FAILED", "User", null, null);
+            throw e;
         }
+        User user = account.orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+        user.resetFailedLoginAttempts();
+        audit.record(user.getId(), "LOGIN_SUCCESS", "User", user.getId().toString(), null);
+        return sessions.open(user);
     }
 
-    public LoginResponse refreshToken(String refreshToken) {
-        if (!jwtService.isValid(refreshToken)) {
-            throw new BadCredentialsException("Invalid or expired refresh token");
-        }
-
-        String email = jwtService.extractUsername(refreshToken);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new BadCredentialsException("User not found"));
-
-        if (user.isLocked()) {
-            throw new com.nabin.bankingwallet.common.exception.AccountLockedException(
-                    "Account temporarily locked due to too many failed attempts. Try again in 15 minutes.");
-        }
-
-        // Revoke the old refresh token
-        jwtService.revokeToken(refreshToken);
-
-        // Generate new tokens
-        UserPrincipal userPrincipal = new UserPrincipal(user);
-        String newAccessToken = jwtService.generateToken(userPrincipal);
-        String newRefreshToken = jwtService.generateRefreshToken(userPrincipal);
-
-        return new LoginResponse(newAccessToken, newRefreshToken, "Bearer", jwtService.getExpirationSeconds());
+    public LoginResponse refreshToken(String token) {
+        return sessions.refresh(token);
     }
 
-    public void logout(String accessToken) {
-        // Revoke the access token
-        jwtService.revokeToken(accessToken);
+    public void logout(String token) {
+        sessions.logout(token);
     }
 }

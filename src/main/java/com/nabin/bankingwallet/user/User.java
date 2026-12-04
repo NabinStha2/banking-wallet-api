@@ -85,10 +85,13 @@ public class User {
     /**
      * Increments failed login attempts and locks account if threshold exceeded.
      */
-    public void recordFailedLoginAttempt() {
+    public void recordFailedLoginAttempt(int maxAttempts, Duration lockoutDuration) {
+        if (lockedUntil != null && !isLocked()) {
+            resetFailedLoginAttempts();
+        }
         this.failedLoginAttempts++;
-        if (this.failedLoginAttempts >= 5) {
-            this.lockedUntil = Instant.now().plus(Duration.ofMinutes(15));
+        if (this.failedLoginAttempts >= maxAttempts) {
+            this.lockedUntil = Instant.now().plus(lockoutDuration);
         }
     }
 

@@ -1,7 +1,6 @@
 package com.nabin.bankingwallet.auth;
 
 
-import com.nabin.bankingwallet.audit.AuditService;
 import com.nabin.bankingwallet.auth.dto.request.LoginRequest;
 import com.nabin.bankingwallet.auth.dto.request.RegisterRequestDto;
 import com.nabin.bankingwallet.auth.dto.request.ResendVerificationRequest;
@@ -27,7 +26,6 @@ public class AuthController {
     private final UserService userService;
     private final EmailVerificationService emailVerificationService;
     private final AuthService authService;
-    private final AuditService auditService;
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(
@@ -35,9 +33,6 @@ public class AuthController {
             @RequestBody
             RegisterRequestDto registerRequestDto) {
         UserResponse response = userService.register(registerRequestDto);
-
-        auditService.record(null, "USER_REGISTERED", "User", String.valueOf(response.id()),
-                "User registered with email: " + registerRequestDto.email());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -71,25 +66,12 @@ public class AuthController {
             @Valid
             @RequestBody
             LoginRequest loginRequest) {
-        try {
-            LoginResponse response = authService.login(loginRequest);
-
-            auditService.record(null, "LOGIN_SUCCESS", "User", null,
-                    "User logged in: " + loginRequest.email());
-
-            return ResponseEntity
-                    .ok()
-                    .body(response);
-        } catch (org.springframework.security.authentication.BadCredentialsException e) {
-            auditService.record(null, "LOGIN_FAILED", "User", null,
-                    "Failed login attempt for email: " + loginRequest.email());
-            throw e;
-        }
+        return ResponseEntity.ok(authService.login(loginRequest));
     }
 
     @PostMapping("/refresh")
     public ResponseEntity<LoginResponse> refreshToken(
-            @RequestHeader("Authorization") String authHeader) {
+            @RequestHeader(name = "Authorization", required = false) String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
@@ -99,7 +81,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
-            @RequestHeader("Authorization") String authHeader) {
+            @RequestHeader(name = "Authorization", required = false) String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

@@ -1,4 +1,4 @@
-# Production overrides only. Activate explicitly with SPRING_PROFILES_ACTIVE=prod.
+# Production defaults. Set SPRING_PROFILES_ACTIVE=prod explicitly in deployment.
 
 server:
   # Set to framework only when a trusted TLS proxy sanitizes forwarded headers.
@@ -22,6 +22,8 @@ spring:
     # Production must provide a TLS-enabled DB_URL (or another explicitly secured URL).
     url: "${DB_URL}"
     hikari:
+      data-source-properties:
+        sslMode: VERIFY_IDENTITY
       maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
       minimum-idle: ${DB_POOL_MIN_IDLE:5}
 
@@ -34,6 +36,12 @@ app:
   email-verification:
     page-url: ${EMAIL_VERIFICATION_PAGE_URL}
     from: ${EMAIL_FROM}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 
 logging:
   level:

@@ -7,6 +7,8 @@ import com.nabin.bankingwallet.common.exception.ResourceNotFoundException;
 import com.nabin.bankingwallet.common.util.AccountNumberGenerator;
 import com.nabin.bankingwallet.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,15 +28,15 @@ public class AccountService {
         account.setCurrency(createAccountRequest.currency());
         account.setUser(userRepository.getReferenceById(userId));
 
-        String number = accountNumberGenerator.generateUniqueNumber(accountRepository::existsByAccountNumber);
+        String number = accountNumberGenerator.generateUniqueNumber(
+                accountRepository::existsByAccountNumber);
 
         account.setAccountNumber(number);
 
         accountRepository.save(account);
 
-        // Best-effort audit
-        auditService.record(userId, "ACCOUNT_CREATE", "Account", String.valueOf(account.getId()),
-                            "currency=" + account.getCurrency() + ",number=" + account.getAccountNumber());
+        auditService.record(userId, "ACCOUNT_CREATED", "Account", String.valueOf(account.getId()),
+                            "currency=" + account.getCurrency());
 
         return AccountResponse.fromAccount(account);
     }
@@ -52,6 +54,12 @@ public class AccountService {
     @Transactional(readOnly = true)
     public AccountResponse get(Long accountId, Long userId) {
         return AccountResponse.fromAccount(getOwned(accountId, userId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AccountResponse> getAllAccounts(Pageable pageable) {
+        Page<Account> page = accountRepository.findAll(pageable);
+        return page.map(AccountResponse::fromAccount);
     }
 
     /**
@@ -72,6 +80,4 @@ public class AccountService {
                 .findByIdAndUser_IdForUpdate(accountId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
     }
-
-
 }

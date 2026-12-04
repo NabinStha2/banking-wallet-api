@@ -32,5 +32,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
             @Param("id")
             Long id);
 
-    Optional<Account> findByAccountNumber(String accountNumber);
+    @Query("select a.id from Account a where a.id = :id and a.user.id = :userId")
+    Optional<Long> findOwnedId(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Query("select a.id from Account a where a.accountNumber = :number")
+    Optional<Long> findIdByAccountNumber(@Param("number") String number);
 }

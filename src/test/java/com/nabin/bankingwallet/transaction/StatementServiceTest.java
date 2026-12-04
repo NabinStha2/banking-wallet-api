@@ -68,7 +68,7 @@ class StatementServiceTest {
                 new BigDecimal("1000.00"));
 
         // Tell Mockito: when findByAccountId... is called, return our transactions
-        when(transactionRepository.findByAccount_IdAndCreatedAtBetweenOrderByCreatedAtAscIdAsc(
+        when(transactionRepository.statementEntries(
                 eq(1L), any(Instant.class), any(Instant.class))).thenReturn(
                 List.of(deposit, withdrawal));
 
@@ -114,7 +114,7 @@ class StatementServiceTest {
         when(transactionRepository.sumNetBefore(eq(1L), any(Instant.class))).thenReturn(
                 new BigDecimal("500.00"));
 
-        when(transactionRepository.findByAccount_IdAndCreatedAtBetweenOrderByCreatedAtAscIdAsc(
+        when(transactionRepository.statementEntries(
                 eq(1L), any(Instant.class), any(Instant.class))).thenReturn(
                 List.of(withdrawal1, withdrawal2));
 
@@ -163,7 +163,7 @@ class StatementServiceTest {
         when(transactionRepository.sumNetBefore(eq(1L), any(Instant.class))).thenReturn(
                 new BigDecimal("600.00"));
 
-        when(transactionRepository.findByAccount_IdAndCreatedAtBetweenOrderByCreatedAtAscIdAsc(
+        when(transactionRepository.statementEntries(
                 eq(1L), any(Instant.class), any(Instant.class))).thenReturn(
                 List.of(withdrawal1, withdrawal2));
 
@@ -198,7 +198,7 @@ class StatementServiceTest {
         when(transactionRepository.sumNetBefore(eq(1L), any(Instant.class))).thenReturn(
                 new BigDecimal("0.00"));
 
-        when(transactionRepository.findByAccount_IdAndCreatedAtBetweenOrderByCreatedAtAscIdAsc(
+        when(transactionRepository.statementEntries(
                 eq(1L), any(Instant.class), any(Instant.class))).thenReturn(
                 List.of());
 

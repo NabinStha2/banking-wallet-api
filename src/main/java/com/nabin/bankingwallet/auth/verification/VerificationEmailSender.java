@@ -16,7 +16,7 @@ public class VerificationEmailSender {
     public void send(String email, String rawToken) {
         String link = UriComponentsBuilder
                 .fromUri(properties.pageUrl())
-                .queryParam("token", rawToken)
+                .fragment("token=" + rawToken)
                 .build()
                 .encode()
                 .toUriString();

@@ -48,7 +48,7 @@ public class StatementService {
         BigDecimal openingBalance = transactionRepository.sumNetBefore(account.getId(),
                                                                        fromInstant);
 
-        List<Transaction> entries = transactionRepository.findByAccount_IdAndCreatedAtBetweenOrderByCreatedAtAscIdAsc(
+        List<Transaction> entries = transactionRepository.statementEntries(
                 account.getId(), fromInstant, toInstant);
 
         BigDecimal totalCredits = BigDecimal.ZERO;

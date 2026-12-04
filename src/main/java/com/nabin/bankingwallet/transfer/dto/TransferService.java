@@ -15,16 +15,15 @@ import com.nabin.bankingwallet.transaction.TransactionType;
 import com.nabin.bankingwallet.transfer.dto.request.TransferRequest;
 import com.nabin.bankingwallet.transfer.dto.response.TransferResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class TransferService {
 
@@ -36,19 +35,14 @@ public class TransferService {
     private final AuditService auditService;
 
     /**
-     * Runs the transfer under an idempotency key when the client supplies one.
-     * Without a key the transfer executes once and no idempotency row is written.
+     * Records the transfer and its idempotency result in the same transaction.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransferResponse transfer(Long userId, TransferRequest transferRequest,
                                      String idempotencyKey) {
-        if (idempotencyKey == null || idempotencyKey.isBlank()) {
-            return executeTransfer(userId, transferRequest);
-        }
-
         return idempotencyService.execute(
                 userId,
-                idempotencyKey.trim(),
+                idempotencyKey,
                 idempotencyUtils.generateHash(transferRequest),
                 TransferResponse.class,
                 () -> executeTransfer(userId, transferRequest));
@@ -57,25 +51,24 @@ public class TransferService {
     /**
      * The actual transfer logic. Runs inside the idempotency transaction.
      */
-    @Transactional
-    public TransferResponse executeTransfer(Long userId, TransferRequest transferRequest) {
+    private TransferResponse executeTransfer(Long userId, TransferRequest transferRequest) {
         BigDecimal amount = MoneyUtils.normalize(transferRequest.amount());
 
         // Ownership / existence checks happen before locking, so we fail fast with a
         // 404 rather than acquiring a lock on an account that doesn't belong to the caller.
-        Account fromAccount = accountRepository
-                .findByIdAndUser_Id(transferRequest.fromAccountId(), userId)
+        Long fromId = accountRepository
+                .findOwnedId(transferRequest.fromAccountId(), userId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Source account not found"));
 
-        Account toAccount = accountRepository
-                .findByAccountNumber(transferRequest.toAccountNumber())
+        Long toId = accountRepository
+                .findIdByAccountNumber(transferRequest.toAccountNumber())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Destination account not found"));
 
         // Lock in deterministic ID order. If A->B and B->A run concurrently, both
         // threads now acquire the same lock in the same order, so no deadlock.
-        Account[] pair = lockBoth(fromAccount.getId(), toAccount.getId());
+        Account[] pair = lockBoth(fromId, toId);
 
         Account from = pair[0];
         Account to = pair[1];
@@ -118,6 +111,9 @@ public class TransferService {
                 Transaction.of(to, TransactionType.TRANSFER_IN, amount,
                                from.getId(), reference, transferRequest.description()));
 
+
+        auditService.record(userId, "TRANSFER_COMPLETED", "Transfer", reference,
+                "fromId=" + fromId + ",toId=" + toId + ",amount=" + amount);
 
         return new TransferResponse(
                 reference,

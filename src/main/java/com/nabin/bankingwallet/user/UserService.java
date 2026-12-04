@@ -1,5 +1,6 @@
 package com.nabin.bankingwallet.user;
 
+import com.nabin.bankingwallet.audit.AuditService;
 import com.nabin.bankingwallet.auth.dto.request.RegisterRequestDto;
 import com.nabin.bankingwallet.auth.verification.EmailVerificationService;
 import com.nabin.bankingwallet.common.exception.DuplicateResourceException;
@@ -18,6 +19,7 @@ public class UserService {
     private static final String EMAIL_UNIQUE_CONSTRAINT = "uk_users_email";
 
     private final UserRepository userRepository;
+    private final AuditService audit;
     private final PasswordEncoder passwordEncoder;
     private final EmailVerificationService emailVerificationService;
 
@@ -49,6 +51,7 @@ public class UserService {
             throw exception;
         }
 
+        audit.record(newUser.getId(), "USER_REGISTERED", "User", newUser.getId().toString(), null);
         emailVerificationService.sendInitialVerification(newUser);
 
         return UserResponse.fromUser(newUser);

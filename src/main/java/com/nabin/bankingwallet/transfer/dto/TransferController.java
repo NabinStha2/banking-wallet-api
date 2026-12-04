@@ -1,6 +1,5 @@
 package com.nabin.bankingwallet.transfer.dto;
 
-import com.nabin.bankingwallet.audit.AuditService;
 import com.nabin.bankingwallet.security.UserPrincipal;
 import com.nabin.bankingwallet.transfer.dto.request.TransferRequest;
 import com.nabin.bankingwallet.transfer.dto.response.TransferResponse;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class TransferController {
     private final TransferService transferService;
-    private final AuditService auditService;
 
     @PostMapping
     public ResponseEntity<TransferResponse> transfer(
@@ -25,14 +23,10 @@ public class TransferController {
             @Valid
             @RequestBody
             TransferRequest transferRequest,
-            @RequestHeader(name = "Idempotency-Key", required = false)
+            @RequestHeader("Idempotency-Key")
             String idempotencyKey
     ) {
         TransferResponse response = transferService.transfer(principal.getId(), transferRequest, idempotencyKey);
-
-        auditService.record(principal.getId(), "TRANSFER_COMPLETED", "Transfer", response.referenceId(),
-                "Transfer of " + transferRequest.amount() + " from account " + transferRequest.fromAccountId()
-                        + " to account " + transferRequest.toAccountNumber());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)

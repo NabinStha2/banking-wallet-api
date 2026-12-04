@@ -4,22 +4,24 @@ import com.nabin.bankingwallet.account.Account;
 import com.nabin.bankingwallet.account.AccountRules;
 import com.nabin.bankingwallet.account.AccountService;
 import com.nabin.bankingwallet.audit.AuditService;
-import com.nabin.bankingwallet.common.exception.InsufficientFundsException;
+import com.nabin.bankingwallet.common.exception.BusinessException;
+import com.nabin.bankingwallet.common.exception.IdempotencyConflictException;
 import com.nabin.bankingwallet.common.util.MoneyUtils;
 import com.nabin.bankingwallet.idempotency.IdempotencyService;
 import com.nabin.bankingwallet.idempotency.IdempotencyUtils;
 import com.nabin.bankingwallet.transaction.dto.request.MoneyRequest;
 import com.nabin.bankingwallet.transaction.dto.response.TransactionResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.Environment;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class TransactionService {
 
@@ -29,40 +31,41 @@ public class TransactionService {
     private final IdempotencyService idempotencyService;
     private final IdempotencyUtils idempotencyUtils;
     private final AuditService auditService;
+    private final Environment environment;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransactionResponse deposit(Long userId, Long accountId, MoneyRequest moneyRequest,
                                        String idempotencyKey) {
-        if (idempotencyKey == null || idempotencyKey.isBlank()) {
-            return executeDeposit(userId, accountId, moneyRequest);
+        if (!environment.matchesProfiles("demo-funding & !prod")) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "FUNDING_DISABLED",
+                    "Direct deposits require the demo funding profile");
         }
-
-        return idempotencyService.execute(
-                userId,
-                idempotencyKey.trim(),
-                idempotencyUtils.generateHash(moneyRequest),
-                TransactionResponse.class,
+        return post(userId, accountId, moneyRequest, idempotencyKey, TransactionType.DEPOSIT,
                 () -> executeDeposit(userId, accountId, moneyRequest));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransactionResponse withdraw(Long userId, Long accountId, MoneyRequest moneyRequest,
                                         String idempotencyKey) {
-        if (idempotencyKey == null || idempotencyKey.isBlank()) {
-            return executeWithdraw(userId, accountId, moneyRequest);
-        }
-
-        return idempotencyService.execute(
-                userId,
-                idempotencyKey.trim(),
-                idempotencyUtils.generateHash(moneyRequest),
-                TransactionResponse.class,
+        return post(userId, accountId, moneyRequest, idempotencyKey, TransactionType.WITHDRAWAL,
                 () -> executeWithdraw(userId, accountId, moneyRequest));
     }
 
+    private TransactionResponse post(Long userId, Long accountId, MoneyRequest request, String key,
+                                     TransactionType type,
+                                     IdempotencyService.IdempotentWork<TransactionResponse> work) {
+        TransactionResponse result = idempotencyService.execute(userId, key,
+                idempotencyUtils.generateHash(request), TransactionResponse.class, work);
+        // Legacy rows also store the account and operation in their committed response.
+        if (!accountId.equals(result.accountId()) || result.type() != type) {
+            throw new IdempotencyConflictException("HASH_MISMATCH",
+                    "Idempotency key already used for a different account or operation");
+        }
+        return result;
+    }
+
     /** The actual deposit logic. Runs inside the idempotency transaction. */
-    @Transactional
-    public TransactionResponse executeDeposit(Long userId, Long accountId, MoneyRequest moneyRequest) {
+    private TransactionResponse executeDeposit(Long userId, Long accountId, MoneyRequest moneyRequest) {
         BigDecimal amount = MoneyUtils.normalize(moneyRequest.amount());
         Account account = accountService.getOwnedForUpdate(accountId, userId);
         accountRules.assertActive(account);
@@ -77,16 +80,14 @@ public class TransactionService {
 
         TransactionResponse response = TransactionResponse.fromTransaction(transactionRepository.save(entry));
 
-        // Best-effort audit
-        auditService.record(userId, "DEPOSIT", "Transaction", String.valueOf(account.getId()),
-                            "amount=" + amount + ",reference=" + response.id());
+        auditService.record(userId, "DEPOSIT", "Transaction", String.valueOf(response.id()),
+                            "amount=" + amount + ",accountId=" + accountId);
 
         return response;
     }
 
     /** The actual withdrawal logic. Runs inside the idempotency transaction. */
-    @Transactional
-    public TransactionResponse executeWithdraw(Long userId, Long accountId, MoneyRequest moneyRequest) {
+    private TransactionResponse executeWithdraw(Long userId, Long accountId, MoneyRequest moneyRequest) {
         BigDecimal amount = MoneyUtils.normalize(moneyRequest.amount());
         Account account = accountService.getOwnedForUpdate(accountId, userId);
 
@@ -104,9 +105,8 @@ public class TransactionService {
 
         TransactionResponse response = TransactionResponse.fromTransaction(transactionRepository.save(entry));
 
-        // Best-effort audit
-        auditService.record(userId, "WITHDRAWAL", "Transaction", String.valueOf(account.getId()),
-                            "amount=" + amount + ",reference=" + response.id());
+        auditService.record(userId, "WITHDRAWAL", "Transaction", String.valueOf(response.id()),
+                            "amount=" + amount + ",accountId=" + accountId);
 
         return response;
     }

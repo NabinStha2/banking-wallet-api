@@ -16,7 +16,7 @@ spring:
 
   datasource:
     username: "${DB_APP_USER:banking_wallet_app}"
-    password: "${DB_APP_PASSWORD:dev-only-db-password}"
+    password: "${DB_APP_PASSWORD}"
 
   jpa:
     properties:
@@ -37,7 +37,3 @@ logging:
     com.nabin: DEBUG
     org.hibernate.SQL: DEBUG
     org.flywaydb: DEBUG
-
-app:
-  jwt:
-    secret: "${JWT_SECRET:dev-only-secret-change-me-please-0123456789}"

@@ -64,8 +64,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         boolean authEndpoint = request.getRequestURI().startsWith(AUTH_PATH_PREFIX);
         Bucket bucket = authEndpoint
-                ? authBuckets.computeIfAbsent(clientIp(request), k -> newBucket(authCapacity, authWindow))
-                : globalBuckets.computeIfAbsent(clientIp(request), k -> newBucket(globalCapacity, globalWindow));
+                ? authBuckets.computeIfAbsent(request.getRemoteAddr(), k -> newBucket(authCapacity, authWindow))
+                : globalBuckets.computeIfAbsent(request.getRemoteAddr(), k -> newBucket(globalCapacity, globalWindow));
 
         if (bucket.tryConsume(1)) {
             filterChain.doFilter(request, response);
@@ -105,26 +105,5 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 : "Too many requests. Try again later.";
         response.getWriter().write(
                 "{\"errorCode\":\"RATE_LIMIT_EXCEEDED\",\"message\":\"" + message + "\",\"statusCode\":429}");
-    }
-
-    /**
-     * Resolves the originating client IP.
-     *
-     * <p>WARNING: this trusts the X-Forwarded-For header, which any direct
-     * client can forge. It is only safe when the app sits behind a proxy that
-     * overwrites the header. If the API is ever exposed directly, rate limiting
-     * must fall back to request.getRemoteAddr() or an attacker can rotate this
-     * header to get a fresh bucket per request.
-     */
-    private String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-        return request.getRemoteAddr();
     }
 }

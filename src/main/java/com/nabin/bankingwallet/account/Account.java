@@ -65,6 +65,28 @@ public class Account {
             updatable = false)
     private Instant createdAt;
 
+    @Column(name = "frozen_at")
+    private Instant frozenAt;
+
+    @Column(name = "frozen_by")
+    private Long frozenBy;
+
+    public boolean isFrozen() {
+        return status == AccountStatus.FROZEN;
+    }
+
+    public void freeze(Long frozenBy) {
+        this.status = AccountStatus.FROZEN;
+        this.frozenAt = Instant.now();
+        this.frozenBy = frozenBy;
+    }
+
+    public void unfreeze() {
+        this.status = AccountStatus.ACTIVE;
+        this.frozenAt = null;
+        this.frozenBy = null;
+    }
+
     @PrePersist
     void onCreate() {
         createdAt = Instant.now();

@@ -1,6 +1,6 @@
 # src/main/resources/application.yml
 # Base config: safe for every environment. No secret defaults here.
-# Local development is the default. Production must be selected explicitly.
+# Activate dev explicitly for local mail and SQL debugging.
 
 server:
   port: ${SERVER_PORT:8080}
@@ -11,7 +11,7 @@ spring:
     name: banking-wallet-api
 
   profiles:
-    default: dev
+    default: prod
 
   lifecycle:
     timeout-per-shutdown-phase: 20s

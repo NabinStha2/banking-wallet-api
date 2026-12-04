@@ -1,159 +1,80 @@
 package com.nabin.bankingwallet.security;
 
+import com.nabin.bankingwallet.user.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class JwtService {
-    private final SecretKey secretKey;
-    @Getter
-    private final long expirationSeconds;
-    private final long refreshExpirationSeconds;
-
-    // Token blacklist for revocation (in production, use Redis)
-    private final ConcurrentHashMap<String, Instant> tokenBlacklist = new ConcurrentHashMap<>();
-
+    private final SecretKey key;
 
     public JwtService(
             @Value("${app.jwt.secret}")
-            String secret,
-            @Value("${app.jwt.expiration-seconds}")
-            long expirationSeconds,
-            @Value("${app.jwt.refresh-expiration-seconds:2592000}") // 30 days default
-            long refreshExpirationSeconds) {
-
-        if (expirationSeconds <= 0) {
-            throw new IllegalArgumentException(
-                    "JWT expiration must be greater than zero"
-            );
-        }
-        if (refreshExpirationSeconds <= 0) {
-            throw new IllegalArgumentException(
-                    "Refresh token expiration must be greater than zero"
-            );
-        }
-
-        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        this.expirationSeconds = expirationSeconds;
-        this.refreshExpirationSeconds = refreshExpirationSeconds;
+            String secret) {
+        key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(UserPrincipal userPrincipal) {
-        long now = System.currentTimeMillis();
-        String jti = UUID.randomUUID().toString();
+    public String issue(Purpose purpose, Token token) {
         return Jwts
                 .builder()
-                .subject(userPrincipal.getEmail())
-                .claim("role", userPrincipal.getUserRole().name())
-                .claim("jti", jti) // Unique token ID for revocation
-                .issuedAt(new Date(now))
-                .expiration(new Date(now + expirationSeconds * 1000))
-                .signWith(secretKey)
+                .issuer("banking-wallet-api")
+                .audience()
+                .add("banking-wallet-api")
+                .and()
+                .subject(token
+                                 .userId()
+                                 .toString())
+                .id(token.id())
+                .claim("role", token
+                        .role()
+                        .name())
+                .claim("type", purpose.name())
+                .claim("sid", token.sessionId())
+                .issuedAt(new Date())
+                .expiration(Date.from(token.expiresAt()))
+                .signWith(key)
                 .compact();
     }
 
-    /**
-     * Generates a refresh token with longer expiration.
-     */
-    public String generateRefreshToken(UserPrincipal userPrincipal) {
-        long now = System.currentTimeMillis();
-        String jti = UUID.randomUUID().toString();
-        return Jwts
-                .builder()
-                .subject(userPrincipal.getEmail())
-                .claim("type", "refresh")
-                .claim("jti", jti)
-                .issuedAt(new Date(now))
-                .expiration(new Date(now + refreshExpirationSeconds * 1000))
-                .signWith(secretKey)
-                .compact();
-    }
-
-    public String extractUsername(String token) {
-        return parse(token).getSubject();
-    }
-
-    public String extractTokenId(String token) {
-        return parse(token).get("jti", String.class);
-    }
-
-    public boolean isValid(String token) {
+    public Token verify(String encoded, Purpose purpose) {
         try {
-            Claims claims = parse(token);
-
-            // Check if token is blacklisted (revoked)
-            String jti = claims.get("jti", String.class);
-            if (jti != null && tokenBlacklist.containsKey(jti)) {
-                return false;
+            Claims claims = Jwts
+                    .parser()
+                    .verifyWith(key)
+                    .requireIssuer("banking-wallet-api")
+                    .requireAudience("banking-wallet-api")
+                    .require("type", purpose.name())
+                    .build()
+                    .parseSignedClaims(encoded)
+                    .getPayload();
+            String role = claims.get("role", String.class);
+            String sid = claims.get("sid", String.class);
+            if (role == null || sid == null || sid.isBlank() || claims.getId() == null ||
+                claims.getExpiration() == null) {
+                throw new BadCredentialsException("Invalid token");
             }
-
-            // Check expiration
-            Date expiration = claims.getExpiration();
-            if (expiration != null && expiration.before(new Date())) {
-                return false;
-            }
-
-            return true;
+            return new Token(Long.valueOf(claims.getSubject()), Role.valueOf(role), sid,
+                             claims.getId(),
+                             claims
+                                     .getExpiration()
+                                     .toInstant());
         } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            throw new BadCredentialsException("Invalid token");
         }
     }
 
-    /**
-     * Checks if a token is blacklisted (revoked).
-     */
-    public boolean isTokenRevoked(String token) {
-        String jti = extractTokenId(token);
-        return jti != null && tokenBlacklist.containsKey(jti);
-    }
+    public enum Purpose {ACCESS, REFRESH}
 
-    /**
-     * Revokes a token by adding it to the blacklist.
-     * In production, use Redis with TTL matching token expiration.
-     */
-    public void revokeToken(String token) {
-        String jti = extractTokenId(token);
-        if (jti != null) {
-            // Store with expiration to prevent memory leaks
-            tokenBlacklist.put(jti, Instant.now().plusSeconds(expirationSeconds));
-        }
-    }
-
-    /**
-     * Cleans up expired blacklist entries (call periodically).
-     */
-    public void cleanupBlacklist() {
-        Instant now = Instant.now();
-        tokenBlacklist.entrySet().removeIf(entry -> entry.getValue().isBefore(now));
-    }
-
-    public long getExpiration(String token) {
-        Date expiration = parse(token).getExpiration();
-
-        return Math.max(
-                0,
-                (expiration.getTime() - System.currentTimeMillis()) / 1000
-                       );
-    }
-
-    public Claims parse(String token) {
-        return Jwts
-                .parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    public record Token(Long userId, Role role, String sessionId, String id, Instant expiresAt) {
     }
 }

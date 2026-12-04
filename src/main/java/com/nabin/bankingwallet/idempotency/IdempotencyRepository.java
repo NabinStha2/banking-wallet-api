@@ -15,9 +15,9 @@ public interface IdempotencyRepository extends JpaRepository<IdempotencyKey, Lon
 
     @Modifying
     @Query("delete from IdempotencyKey k where k.status = 'COMPLETED' and k.createdAt < :cutoff")
-    long deleteCompletedBefore(@Param("cutoff") Instant cutoff);
+    int deleteCompletedBefore(@Param("cutoff") Instant cutoff);
 
     @Modifying
     @Query("delete from IdempotencyKey k where k.status = 'IN_PROGRESS' and k.createdAt < :cutoff")
-    long deleteInProgressBefore(@Param("cutoff") Instant cutoff);
+    int deleteInProgressBefore(@Param("cutoff") Instant cutoff);
 }

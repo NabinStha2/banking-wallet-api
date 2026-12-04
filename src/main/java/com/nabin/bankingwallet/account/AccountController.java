@@ -1,6 +1,5 @@
 package com.nabin.bankingwallet.account;
 
-import com.nabin.bankingwallet.audit.AuditService;
 import com.nabin.bankingwallet.account.dto.request.CreateAccountRequest;
 import com.nabin.bankingwallet.account.dto.response.AccountBalanceResponse;
 import com.nabin.bankingwallet.account.dto.response.AccountResponse;
@@ -19,7 +18,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AccountController {
     private final AccountService accountService;
-    private final AuditService auditService;
 
     @PostMapping
     public ResponseEntity<AccountResponse> createAccount(
@@ -30,9 +28,6 @@ public class AccountController {
             CreateAccountRequest createAccountRequest
                                                         ) {
         AccountResponse response = accountService.createAccount(principal.getId(), createAccountRequest);
-
-        auditService.record(principal.getId(), "ACCOUNT_CREATED", "Account", String.valueOf(response.id()),
-                "Account created with currency: " + createAccountRequest.currency());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)

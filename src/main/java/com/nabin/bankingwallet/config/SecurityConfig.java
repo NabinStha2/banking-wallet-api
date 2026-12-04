@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -37,10 +38,10 @@ import java.util.List;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_GET_ENDPOINTS = {
-            "/api/v1/ping", "/actuator/health/**", "/swagger-ui/**", "/v3/api-docs/**", "/verify-email.html"
+            "/api/v1/ping", "/actuator/health/**", "/swagger-ui/**", "/v3/api-docs/**", "/verify-email.html", "/verify-email.js"
     };
     private static final String[] PUBLIC_POST_ENDPOINTS = {
-            "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/verify-email", "/api/v1/auth/resend-verification"
+            "/api/v1/auth/refresh", "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/verify-email", "/api/v1/auth/resend-verification"
     };
 
     private final JwtAuthFilter jwtAuthFilter;
@@ -118,9 +119,9 @@ public class SecurityConfig {
                                         +
                                         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(PUBLIC_GET_ENDPOINTS)
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS)
                         .permitAll()
-                        .requestMatchers(PUBLIC_POST_ENDPOINTS)
+                        .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS)
                         .permitAll()
                         .requestMatchers("/api/v1/admin/**")
                         .hasRole(Role.ADMIN.name())

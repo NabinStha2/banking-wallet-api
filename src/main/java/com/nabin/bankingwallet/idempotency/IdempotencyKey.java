@@ -10,12 +10,15 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 
 @Entity
-@Table(name = "idempotency_keys", indexes = {
-    @Index(name = "idx_idempotency_user_key", columnList = "user_id, key_value", unique = true)
-})
+@Table(name = "idempotency_keys",
+        indexes = {
+                @Index(name = "idx_idempotency_user_key",
+                        columnList = "user_id, key_value",
+                        unique = true)
+        })
+@NoArgsConstructor
 @Getter
 @Setter
-@NoArgsConstructor
 public class IdempotencyKey {
 
     @Id
@@ -46,13 +49,15 @@ public class IdempotencyKey {
     private Integer responseStatus;
 
     @Lob
-    @Column(name = "response_body", columnDefinition = "TEXT")
+    @Column(name = "response_body",
+            columnDefinition = "TEXT")
     private String responseBody;
 
     @Column(name = "created_at",
             nullable = false,
             updatable = false)
     private Instant createdAt;
+
 
     @PrePersist
     void onCreate() {

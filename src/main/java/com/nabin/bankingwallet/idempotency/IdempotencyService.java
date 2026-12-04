@@ -2,10 +2,9 @@ package com.nabin.bankingwallet.idempotency;
 
 import com.nabin.bankingwallet.common.exception.BusinessException;
 import com.nabin.bankingwallet.common.exception.IdempotencyConflictException;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
@@ -27,7 +26,6 @@ import java.util.Optional;
  * joins it: the idempotency row and the business work live in one atomic unit.
  */
 @Service
-@Slf4j
 public class IdempotencyService {
 
     private final IdempotencyRepository repository;
@@ -52,6 +50,15 @@ public class IdempotencyService {
     @Transactional
     public <T> T execute(Long userId, String keyValue, String requestHash,
                          Class<T> responseClass, IdempotentWork<T> work) {
+        if (keyValue == null || keyValue.isBlank()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "MISSING_HEADER",
+                    "Idempotency-Key is required");
+        }
+        keyValue = keyValue.trim();
+        if (keyValue.length() > 100) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
+                    "Idempotency key exceeds 100 characters");
+        }
         Optional<IdempotencyKey> existing = repository.findByUserIdAndKeyValue(userId, keyValue);
 
         if (existing.isPresent()) {
@@ -61,7 +68,6 @@ public class IdempotencyService {
                         "Idempotency key already used for a different request");
             }
             if (key.getStatus() == IdempotencyStatus.COMPLETED) {
-                log.debug("Idempotency cache hit: user={} key={}", userId, keyValue);
                 return utils.deserialize(key.getResponseBody(), responseClass);
             }
             throw new IdempotencyConflictException("IN_PROGRESS",
@@ -76,58 +82,18 @@ public class IdempotencyService {
         try {
             repository.saveAndFlush(key);
         } catch (DataIntegrityViolationException e) {
-            // Race condition: another thread inserted the same key between our
-            // SELECT and INSERT. Re-read and apply normal logic.
-            IdempotencyKey existingKey = repository.findByUserIdAndKeyValue(userId, keyValue)
-                    .orElseThrow(() -> new IllegalStateException("Key vanished after insert conflict"));
-            if (!existingKey.getRequestHash().equals(requestHash)) {
-                throw new IdempotencyConflictException("HASH_MISMATCH",
-                        "Idempotency key already used for a different request");
+            // A failed flush invalidates this transaction. The caller can retry the same key.
+            if (e.getMostSpecificCause() instanceof java.sql.SQLException sql && sql.getErrorCode() == 1062) {
+                throw new IdempotencyConflictException("CONCURRENT_REQUEST", "Retry with the same idempotency key");
             }
-            if (existingKey.getStatus() == IdempotencyStatus.COMPLETED) {
-                log.debug("Idempotency cache hit (race): user={} key={}", userId, keyValue);
-                return utils.deserialize(existingKey.getResponseBody(), responseClass);
-            }
-            throw new IdempotencyConflictException("IN_PROGRESS",
-                    "A request with this idempotency key is already in progress");
+            throw e;
         }
 
-        try {
-            T result = work.execute();
-            key.setStatus(IdempotencyStatus.COMPLETED);
-            key.setResponseStatus(200);
-            key.setResponseBody(utils.serialize(result));
-            repository.save(key);
-            return result;
-        } catch (BusinessException e) {
-            // Business rule violation — client can fix request and retry with same key
-            deleteKey(key);
-            throw e;
-        } catch (Exception e) {
-            // Infrastructure failure (DB, network, serialization) — DO NOT delete key.
-            // Leave it IN_PROGRESS so the failure is visible and doesn't consume the key.
-            throw e;
-        }
-    }
-
-    /**
-     * Deletes the key in a NEW transaction so it commits even if the caller's
-     * transaction rolls back. This is essential for cleaning up IN_PROGRESS
-     * markers on business failures without leaving stale rows.
-     *
-     * <p>Failures are logged and rethrown: if the cleanup itself fails, the
-     * caller's transaction rolls back, which also undoes the IN_PROGRESS row
-     * inserted earlier in this method, so the client can safely retry.
-     */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    void deleteKey(IdempotencyKey key) {
-        try {
-            repository.delete(key);
-        } catch (RuntimeException e) {
-            log.error("Failed to delete idempotency key user={} key={}",
-                      key.getUserId(), key.getKeyValue(), e);
-            throw e;
-        }
+        T result = work.execute();
+        key.setStatus(IdempotencyStatus.COMPLETED);
+        key.setResponseStatus(201);
+        key.setResponseBody(utils.serialize(result));
+        return result;
     }
 
     /** The unit of business work that must run exactly once per idempotency key. */

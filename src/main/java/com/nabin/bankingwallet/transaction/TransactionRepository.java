@@ -48,7 +48,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             Instant fromInstant);
 
     @EntityGraph(attributePaths = {"account"})
-    List<Transaction> findByAccount_IdAndCreatedAtBetweenOrderByCreatedAtAscIdAsc(
+    @Query("""
+            select t from Transaction t where t.account.id = :accountId
+            and t.createdAt >= :fromInstant and t.createdAt < :toInstant
+            order by t.createdAt, t.id
+            """)
+    List<Transaction> statementEntries(
             @Param("accountId")
             Long accountId,
             @Param("fromInstant")
