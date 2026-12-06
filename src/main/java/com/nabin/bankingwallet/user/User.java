@@ -91,7 +91,9 @@ public class User {
         }
         this.failedLoginAttempts++;
         if (this.failedLoginAttempts >= maxAttempts) {
-            this.lockedUntil = Instant.now().plus(lockoutDuration);
+            this.lockedUntil = Instant
+                    .now()
+                    .plus(lockoutDuration);
         }
     }
 

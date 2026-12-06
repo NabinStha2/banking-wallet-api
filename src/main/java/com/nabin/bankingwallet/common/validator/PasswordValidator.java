@@ -15,9 +15,16 @@ public class PasswordValidator implements ConstraintValidator<ValidPassword, Str
 
     @Override
     public boolean isValid(String password, ConstraintValidatorContext context) {
-        if (password == null) {
-            return false;
+        String errorMessage = passwordPolicy.validate(password);
+        if (errorMessage == null) {
+            return true;
         }
-        return passwordPolicy.isValid(password);
+
+        context.disableDefaultConstraintViolation();
+        context
+                .buildConstraintViolationWithTemplate(errorMessage)
+                .addConstraintViolation();
+
+        return false;
     }
 }

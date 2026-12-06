@@ -11,13 +11,7 @@ public record RegisterRequestDto(
         @Size(max = 255,
                 message = "Email must not exceed 255 characters")
         String email,
-
-        @Size(
-                min = 8,
-                max = 100,
-                message = "Password must be between 8 and 100 characters long"
-        )
-        @NotBlank(message = "Password is required")
+        
         @ValidPassword
         String password,
 
