@@ -36,19 +36,19 @@ public class AuthService {
     @Transactional(noRollbackFor = BadCredentialsException.class)
     public LoginResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        Optional<User> account = userRepository.findByEmailForUpdate(email);
-        if (account.filter(User::isLocked).isPresent()) {
+        Optional<User> existingUser = userRepository.findByEmailForUpdate(email);
+        if (existingUser.filter(User::isLocked).isPresent()) {
             throw new AccountLockedException("Account temporarily locked");
         }
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(email, request.password()));
         } catch (BadCredentialsException e) {
-            account.ifPresent(user -> user.recordFailedLoginAttempt(maxAttempts, Duration.ofMinutes(lockoutMinutes)));
-            audit.record(account.map(User::getId).orElse(null), "LOGIN_FAILED", "User", null, null);
+            existingUser.ifPresent(user -> user.recordFailedLoginAttempt(maxAttempts, Duration.ofMinutes(lockoutMinutes)));
+            audit.record(existingUser.map(User::getId).orElse(null), "LOGIN_FAILED", "User", null, null);
             throw e;
         }
-        User user = account.orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+        User user = existingUser.orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
         user.resetFailedLoginAttempts();
         audit.record(user.getId(), "LOGIN_SUCCESS", "User", user.getId().toString(), null);
         return sessions.open(user);

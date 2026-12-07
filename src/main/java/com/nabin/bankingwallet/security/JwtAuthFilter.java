@@ -24,13 +24,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     FilterChain chain) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")
-                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            && SecurityContextHolder
+                       .getContext()
+                       .getAuthentication() == null) {
             try {
-                UserPrincipal user = sessions.authenticate(header.substring(7));
+                UserPrincipal userPrincipal = sessions.authenticate(header.substring(7));
                 var authentication = UsernamePasswordAuthenticationToken.authenticated(
-                        user, null, user.getAuthorities());
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                        userPrincipal, null, userPrincipal.getAuthorities());
+                authentication.setDetails(
+                        new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder
+                        .getContext()
+                        .setAuthentication(authentication);
             } catch (BadCredentialsException ignored) {
                 // Protected routes use the configured authentication entry point.
             }
