@@ -1,8 +1,12 @@
 package com.nabin.bankingwallet.security;
 
+import static com.nabin.bankingwallet.security.JwtService.Purpose.ACCESS;
+import static com.nabin.bankingwallet.security.JwtService.Purpose.REFRESH;
+
 import com.nabin.bankingwallet.auth.dto.response.LoginResponse;
-import com.nabin.bankingwallet.user.User;
-import com.nabin.bankingwallet.user.UserRepository;
+import com.nabin.bankingwallet.user.entity.User;
+import com.nabin.bankingwallet.user.repository.UserRepository;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -15,9 +19,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
-
-import static com.nabin.bankingwallet.security.JwtService.Purpose.ACCESS;
-import static com.nabin.bankingwallet.security.JwtService.Purpose.REFRESH;
 
 @Service
 public class WalletSessions {

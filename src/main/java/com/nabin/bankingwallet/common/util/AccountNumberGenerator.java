@@ -4,13 +4,6 @@ import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 
-/**
- * Generates 16-digit account numbers (prefix 4000 + 12 random digits).
- *
- * <p>The generator itself has no collision awareness — callers must retry on
- * collision. The bounded attempt count keeps a pathological run from looping
- * forever if the number space were ever exhausted.
- */
 @Component
 public class AccountNumberGenerator {
 

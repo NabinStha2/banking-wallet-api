@@ -1,6 +1,5 @@
 package com.nabin.bankingwallet.auth.dto.request;
 
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 

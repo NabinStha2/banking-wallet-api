@@ -1,17 +1,21 @@
 package com.nabin.bankingwallet.account;
 
-import com.nabin.bankingwallet.admin.AdminService;
-import com.nabin.bankingwallet.audit.AuditService;
-import com.nabin.bankingwallet.common.exception.AccountFrozenException;
-import org.junit.jupiter.api.Test;
-
-import java.time.Instant;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import com.nabin.bankingwallet.account.entity.Account;
+import com.nabin.bankingwallet.account.repository.AccountRepository;
+import com.nabin.bankingwallet.account.service.AccountRules;
+import com.nabin.bankingwallet.admin.service.AdminService;
+import com.nabin.bankingwallet.audit.service.AuditService;
+import com.nabin.bankingwallet.common.exception.AccountFrozenException;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.Optional;
 
 class AccountFreezeTest {
 

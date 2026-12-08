@@ -1,5 +1,6 @@
 package com.nabin.bankingwallet.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,8 +10,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.IOException;
 import java.time.Duration;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class RateLimitFilterTest {
 

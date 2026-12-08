@@ -1,6 +1,6 @@
 package com.nabin.bankingwallet.account.dto.response;
 
-import com.nabin.bankingwallet.account.Account;
+import com.nabin.bankingwallet.account.entity.Account;
 
 import java.math.BigDecimal;
 

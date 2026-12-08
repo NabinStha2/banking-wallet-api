@@ -1,9 +1,18 @@
 package com.nabin.bankingwallet.transaction;
 
-import com.nabin.bankingwallet.account.Account;
-import com.nabin.bankingwallet.account.AccountService;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import com.nabin.bankingwallet.account.entity.Account;
+import com.nabin.bankingwallet.account.service.AccountService;
+
 import com.nabin.bankingwallet.transaction.dto.response.StatementResponse;
 import com.nabin.bankingwallet.transaction.dto.response.TransactionResponse;
+import com.nabin.bankingwallet.transaction.entity.Transaction;
+import com.nabin.bankingwallet.transaction.repository.TransactionRepository;
+import com.nabin.bankingwallet.transaction.service.StatementService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,11 +24,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class StatementServiceTest {

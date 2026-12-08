@@ -1,6 +1,7 @@
 package com.nabin.bankingwallet;
 
 import lombok.RequiredArgsConstructor;
+
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;

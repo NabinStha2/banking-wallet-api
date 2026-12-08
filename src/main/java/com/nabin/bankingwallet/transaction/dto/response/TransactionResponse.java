@@ -1,7 +1,7 @@
 package com.nabin.bankingwallet.transaction.dto.response;
 
-import com.nabin.bankingwallet.transaction.Transaction;
 import com.nabin.bankingwallet.transaction.TransactionType;
+import com.nabin.bankingwallet.transaction.entity.Transaction;
 
 import java.math.BigDecimal;
 import java.time.Instant;

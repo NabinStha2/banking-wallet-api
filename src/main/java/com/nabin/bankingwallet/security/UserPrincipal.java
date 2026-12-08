@@ -1,8 +1,9 @@
 package com.nabin.bankingwallet.security;
 
 import com.nabin.bankingwallet.user.Role;
-import com.nabin.bankingwallet.user.User;
+import com.nabin.bankingwallet.user.entity.User;
 import lombok.Getter;
+
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -11,9 +12,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * The authenticated user as Spring Security sees it. Controllers receive it via @AuthenticationPrincipal.
- */
 @Getter
 public class UserPrincipal implements UserDetails {
     private final String email;

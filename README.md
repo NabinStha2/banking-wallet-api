@@ -138,30 +138,47 @@ open http://localhost:8080/swagger-ui.html
 
 ## 📁 Project Structure
 
+Every domain module follows the same layered layout (as established in `transaction/`):
+
+```
+<domain>/
+├── controller/        # REST endpoints
+├── dto/               # request/ + response/ records
+├── entity/            # JPA entities
+├── repository/        # Spring Data repositories
+└── service/           # Business logic, rules, schedulers
+```
+
 ```
 banking-wallet-api/
 ├── src/main/java/com/nabin/bankingwallet/
 │   ├── BankingWalletApiApplication.java
-│   ├── admin/                 # Admin endpoints
-│   ├── audit/                 # Audit logging
-│   ├── auth/                  # Authentication
-│   ├── idempotency/           # Idempotency keys & service
-│   ├── audit/                 # Audit logging
-│   ├── security/              # JWT, filters, rate limiting
 │   ├── account/               # Account management
-│   ├── transaction/           # Deposit/Withdrawal
-│   ├── transfer/              # Account-to-account transfers
-│   ├── transaction/           # Deposit/Withdrawal
-│   ├── user/                  # User management
-│   ├── security/              # JWT, filters, rate limiting
+│   │   ├── controller/  dto/  entity/  repository/  service/
+│   ├── admin/                 # Admin endpoints (freeze/unfreeze, listings)
+│   │   ├── controller/  dto/  service/
 │   ├── audit/                 # Audit logging
-│   ├── config/                # Security, OpenAPI, Flyway
-│   └── common/                # Shared utilities
+│   │   ├── entity/  repository/  service/
+│   ├── auth/                  # Authentication
+│   │   ├── controller/  dto/  service/
+│   │   └── verification/      # Email verification
+│   │       ├── entity/  repository/  service/
+│   ├── common/                # Shared exceptions, utils, validators
+│   ├── config/                # Security, OpenAPI, seeding
+│   ├── idempotency/           # Idempotency keys
+│   │   ├── entity/  repository/  service/
+│   ├── security/              # JWT, sessions, filters, rate limiting
+│   ├── transaction/           # Deposit/Withdrawal, statements
+│   │   ├── controller/  dto/  entity/  repository/  service/
+│   ├── transfer/              # Account-to-account transfers
+│   │   ├── controller/  dto/  service/
+│   └── user/                  # User management
+│       ├── dto/  entity/  repository/  service/
 ├── src/main/resources/
-│   ├── application.yml
+│   ├── application.yaml
 │   ├── application-dev.yaml
 │   ├── application-prod.yaml
-│   └── db/migration/          # Flyway migrations (V1-V10)
+│   └── db/migration/          # Flyway migrations
 └── src/test/                  # Unit + Integration tests (Testcontainers)
 ```
 

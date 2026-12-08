@@ -1,6 +1,8 @@
 package com.nabin.bankingwallet.transaction;
 
 import com.nabin.bankingwallet.transaction.dto.TransactionFilter;
+import com.nabin.bankingwallet.transaction.entity.Transaction;
+
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
@@ -9,8 +11,6 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 public final class TransactionSpecifications {
-    private TransactionSpecifications() {}
-
     /**
      * Always-true predicate used as a no-op so {@code Specification.where(...).and(...)}
      * never receives null. Returning null breaks the chain with
@@ -19,14 +19,17 @@ public final class TransactionSpecifications {
     private static final Specification<Transaction> ALWAYS_TRUE =
             (root, query, cb) -> cb.conjunction();
 
+    private TransactionSpecifications() {
+    }
+
     public static Specification<Transaction> forAccount(Long accountId) {
         if (accountId == null) {
             return ALWAYS_TRUE;
         }
         return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root
-                .get("account")
-                .get("id"),
-                accountId);
+                                                                               .get("account")
+                                                                               .get("id"),
+                                                                       accountId);
     }
 
     public static Specification<Transaction> forFilter(TransactionFilter filter) {

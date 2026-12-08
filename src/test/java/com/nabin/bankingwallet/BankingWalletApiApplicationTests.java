@@ -1,9 +1,12 @@
 package com.nabin.bankingwallet;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import com.nabin.bankingwallet.auth.dto.response.LoginResponse;
 import com.nabin.bankingwallet.user.Role;
-import com.nabin.bankingwallet.user.User;
-import com.nabin.bankingwallet.user.UserRepository;
+import com.nabin.bankingwallet.user.entity.User;
+import com.nabin.bankingwallet.user.repository.UserRepository;
+import tools.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +17,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -23,10 +25,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
-import java.util.concurrent.Executors;
 import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.concurrent.Executors;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "app.admin.email=", "app.admin.password=", "app.security.max-failed-attempts=2",

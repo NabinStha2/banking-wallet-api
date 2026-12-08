@@ -1,6 +1,7 @@
 package com.nabin.bankingwallet.security;
 
 import io.github.bucket4j.Bucket;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,21 +15,6 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * IP-based rate limiting for the public surface of the API.
- *
- * <p>Authentication endpoints get a small allowance because they are the
- * brute-force target; every other endpoint gets a generous one that stops
- * runaway clients without throttling normal browsing.
- *
- * <p>Buckets are keyed per client IP and refilled greedily, so an attacker
- * cannot bank up quota from a quiet period.
- *
- * <p>This filter is instantiated explicitly in {@code SecurityConfig} rather
- * than annotated {@code @Component}. Marking it a component would make Spring
- * Boot auto-register it as a servlet filter on top of the security chain, and
- * every request would burn two tokens.
- */
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final String AUTH_PATH_PREFIX = "/api/v1/auth/";

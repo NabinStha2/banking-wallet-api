@@ -1,17 +1,14 @@
 package com.nabin.bankingwallet.config;
 
-
 import com.nabin.bankingwallet.user.Role;
-import com.nabin.bankingwallet.user.User;
-import com.nabin.bankingwallet.user.UserRepository;
+import com.nabin.bankingwallet.user.entity.User;
+import com.nabin.bankingwallet.user.repository.UserRepository;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/**
- * Creates the first ADMIN user from ADMIN_EMAIL / ADMIN_PASSWORD, if both are set and the user is missing.
- */
 @Component
 public class AdminSeeder implements CommandLineRunner {
     private final UserRepository userRepository;

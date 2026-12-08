@@ -6,15 +6,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.regex.Pattern;
 
-/**
- * Password policy validator.
- * Enforces strong password requirements:
- * - Minimum 8 characters
- * - At least one uppercase letter
- * - At least one lowercase letter
- * - At least one digit
- * - At least one special character
- */
 @Component
 public class PasswordPolicy {
 

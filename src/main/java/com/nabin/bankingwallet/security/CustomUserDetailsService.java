@@ -1,7 +1,9 @@
 package com.nabin.bankingwallet.security;
 
-import com.nabin.bankingwallet.user.UserRepository;
+import com.nabin.bankingwallet.user.entity.User;
+import com.nabin.bankingwallet.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
