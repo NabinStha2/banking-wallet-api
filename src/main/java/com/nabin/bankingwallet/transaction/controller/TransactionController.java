@@ -1,6 +1,7 @@
-package com.nabin.bankingwallet.transaction;
+package com.nabin.bankingwallet.transaction.controller;
 
 import com.nabin.bankingwallet.security.UserPrincipal;
+import com.nabin.bankingwallet.transaction.service.TransactionService;
 import com.nabin.bankingwallet.transaction.dto.request.MoneyRequest;
 import com.nabin.bankingwallet.transaction.dto.response.TransactionResponse;
 import jakarta.validation.Valid;
@@ -8,35 +9,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/accounts/{accountId}")
 @RequiredArgsConstructor
 public class TransactionController {
     private final TransactionService transactionService;
-
-    @PostMapping("/deposit")
-    public ResponseEntity<TransactionResponse> deposit(
-            @AuthenticationPrincipal
-            UserPrincipal principal,
-            @org.springframework.web.bind.annotation.PathVariable
-            Long accountId,
-            @Valid
-            @RequestBody
-            MoneyRequest moneyRequest,
-            @RequestHeader("Idempotency-Key")
-            String idempotencyKey) {
-        TransactionResponse response = transactionService.deposit(principal.getId(), accountId, moneyRequest, idempotencyKey);
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
-    }
 
     @PostMapping("/withdraw")
     public ResponseEntity<TransactionResponse> withdraw(
@@ -49,7 +28,8 @@ public class TransactionController {
             MoneyRequest moneyRequest,
             @RequestHeader("Idempotency-Key")
             String idempotencyKey) {
-        TransactionResponse response = transactionService.withdraw(principal.getId(), accountId, moneyRequest, idempotencyKey);
+        TransactionResponse response = transactionService.withdraw(principal.getId(), accountId,
+                                                                   moneyRequest, idempotencyKey);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
